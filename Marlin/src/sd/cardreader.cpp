@@ -324,10 +324,11 @@ void CardReader::printListing(MediaFile parent, const char * const prepend, cons
         #if ENABLED(LONG_FILENAME_HOST_SUPPORT)
           if (includeLong) {
             const size_t lenPrependLong = prependLong ? strlen(prependLong) + 1 : 0;
+            const char * const longName = longFilename[0] ? longFilename : dosFilename;
             // Allocate enough stack space for the full long path including / separator
-            char pathLong[lenPrependLong + strlen(longFilename) + 1];
+            char pathLong[lenPrependLong + strlen(longName) + 1];
             if (prependLong) { strcpy(pathLong, prependLong); pathLong[lenPrependLong - 1] = '/'; }
-            strcpy(pathLong + lenPrependLong, longFilename);
+            strcpy(pathLong + lenPrependLong, longName);
             printListing(child, path, lsflags, pathLong);
             continue;
           }
@@ -424,8 +425,10 @@ void CardReader::ls(const uint8_t lsflags/*=0*/) {
       //SERIAL_ECHOLNPGM("Looking for segment: ", segment);
 
       // Find the item, setting the long filename
+      filename[0] = '\0';
       diveDir.rewind();
       selectByName(diveDir, segment);
+      if (strcasecmp(segment, filename) != 0) break; // Not found
 
       // Print /LongNamePart to serial output or the short name if not available
       SERIAL_CHAR('/');
@@ -928,6 +931,21 @@ void announceOpen(const uint8_t doing, const char * const path) {
   }
 }
 
+//
+// Select the file just opened, to get its names and flags.
+// With LONG_FILENAME_WRITE_SUPPORT it may have been opened by its long name.
+//
+static void selectOpenedFile(MediaFile &file, const char * const fname) {
+  #if ENABLED(LONG_FILENAME_WRITE_SUPPORT)
+    char dosFilename[SHORT_FILENAME_BYTES];
+    file.getDosName(dosFilename);
+    card.selectFileByName(dosFilename);
+  #else
+    UNUSED(file);
+    card.selectFileByName(fname);
+  #endif
+}
+
 /**
  * Open a file by DOS path for read
  * The 'subcall_type' flag indicates...
@@ -991,7 +1009,7 @@ void CardReader::openFileRead(const char * const path, const uint8_t subcall_typ
       SERIAL_ECHOLNPGM(STR_SD_FILE_SELECTED);
     }
 
-    selectFileByName(fname);
+    selectOpenedFile(myfile, fname);
     ui.set_status(longFilename[0] ? longFilename : fname);
   }
   else
@@ -1023,7 +1041,7 @@ void CardReader::openFileWrite(const char * const path) {
   #if DISABLED(SDCARD_READONLY)
     if (myfile.open(diveDirPtr, fname, O_CREAT | O_APPEND | O_WRITE | O_TRUNC)) {
       flag.saving = true;
-      selectFileByName(fname);
+      selectOpenedFile(myfile, fname);
       TERN_(EMERGENCY_PARSER, emergency_parser.disable());
       echo_write_to_file(fname);
       ui.set_status(fname);
