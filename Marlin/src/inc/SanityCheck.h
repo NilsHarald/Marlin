@@ -384,6 +384,13 @@ static_assert(COUNT(arm) == LOGICAL_AXES, "AXIS_RELATIVE_MODES must contain " _L
 #endif
 
 /**
+ * G-code Preview
+ */
+#if HAS_TFT_GCODE_PREVIEW && !ALL(TFT_COLOR_UI, HAS_MEDIA)
+  #error "GCODE_PREVIEW_(JPEG|QOI|MKS) require TFT_COLOR_UI and SDSUPPORT."
+#endif
+
+/**
  * Custom Boot and Status screens
  */
 #if ENABLED(SHOW_CUSTOM_BOOTSCREEN) && NONE(TFT_COLOR_UI, HAS_MARLINUI_HD44780, HAS_MARLINUI_U8GLIB, TOUCH_UI_FTDI_EVE, IS_DWIN_MARLINUI)
@@ -564,8 +571,6 @@ static_assert(COUNT(arm) == LOGICAL_AXES, "AXIS_RELATIVE_MODES must contain " _L
     #error "ADVANCED_PAUSE_FEATURE requires NOZZLE_PARK_FEATURE."
   #elif !defined(FILAMENT_UNLOAD_PURGE_FEEDRATE)
     #error "ADVANCED_PAUSE_FEATURE requires FILAMENT_UNLOAD_PURGE_FEEDRATE."
-  #elif ENABLED(EXTRUDER_RUNOUT_PREVENT)
-    #error "EXTRUDER_RUNOUT_PREVENT is incompatible with ADVANCED_PAUSE_FEATURE."
   #elif ENABLED(PARK_HEAD_ON_PAUSE) && NONE(HAS_MEDIA, IS_NEWPANEL, EMERGENCY_PARSER)
     #error "PARK_HEAD_ON_PAUSE requires HAS_MEDIA, EMERGENCY_PARSER, or an LCD controller."
   #elif ENABLED(HOME_BEFORE_FILAMENT_CHANGE) && DISABLED(PAUSE_PARK_NO_STEPPER_TIMEOUT)
@@ -987,10 +992,23 @@ static_assert(COUNT(arm) == LOGICAL_AXES, "AXIS_RELATIVE_MODES must contain " _L
   }
 #endif
 
+#if DISABLED(SWITCHING_TOOLHEAD) && (defined(SWITCHING_TOOLHEAD_Z_POS) || defined(SWITCHING_TOOLHEAD_Z_CLEAR))
+  #error "SWITCHING_TOOLHEAD_Z_POS and SWITCHING_TOOLHEAD_Z_CLEAR are only for SWITCHING_TOOLHEAD."
+#endif
+
 /**
  * Switching Toolhead requirements
  */
 #if ENABLED(SWITCHING_TOOLHEAD)
+  #if defined(SWITCHING_TOOLHEAD_Z_CLEAR) && !defined(SWITCHING_TOOLHEAD_Z_POS)
+    #error "SWITCHING_TOOLHEAD_Z_CLEAR requires SWITCHING_TOOLHEAD_Z_POS."
+  #elif defined(SWITCHING_TOOLHEAD_Z_POS)
+    static_assert(WITHIN(SWITCHING_TOOLHEAD_Z_POS, Z_MIN_POS, Z_MAX_POS), "SWITCHING_TOOLHEAD_Z_POS is out of bounds (Z_MIN_POS, Z_MAX_POS).");
+    #ifdef SWITCHING_TOOLHEAD_Z_CLEAR
+      static_assert(SWITCHING_TOOLHEAD_Z_CLEAR > 0, "SWITCHING_TOOLHEAD_Z_CLEAR must be greater than 0.");
+      static_assert(SWITCHING_TOOLHEAD_Z_POS + SWITCHING_TOOLHEAD_Z_CLEAR <= Z_MAX_POS, "SWITCHING_TOOLHEAD_Z_POS + SWITCHING_TOOLHEAD_Z_CLEAR must be less than or equal to Z_MAX_POS.");
+    #endif
+  #endif
   #ifndef SWITCHING_TOOLHEAD_SERVO_NR
     #error "SWITCHING_TOOLHEAD requires SWITCHING_TOOLHEAD_SERVO_NR."
   #elif EXTRUDERS < 2
@@ -1124,6 +1142,24 @@ static_assert(NUM_SERVOS <= NUM_SERVO_PLUGS, "NUM_SERVOS (or some servo index) i
     #error "FAN_KICKSTART_LINEAR requires a FAN_KICKSTART_POWER of 255."
   #elif !WITHIN(FAN_KICKSTART_POWER, 64, 255)
     #error "FAN_KICKSTART_POWER must be an integer from 64 to 255."
+  #endif
+#endif
+
+/**
+ * PancakeBot
+ */
+#if ENABLED(PANCAKEBOT)
+  #if !PIN_EXISTS(PANCAKEBOT_WORKING_LED) || !PIN_EXISTS(PANCAKEBOT_SD_ERROR_LED)
+    #error "PANCAKEBOT requires PANCAKEBOT_WORKING_LED_PIN and PANCAKEBOT_SD_ERROR_LED_PIN."
+  #elif !HAS_MEDIA
+    #error "PANCAKEBOT requires SDSUPPORT."
+  #endif
+#endif
+#if ENABLED(PANCAKEBOT_PANEL)
+  #if !defined(DOGLCD_SCK) || !defined(DOGLCD_MOSI) || !defined(DOGLCD_CS) || !defined(DOGLCD_A0)
+    #error "PANCAKEBOT_PANEL requires DOGLCD_SCK, DOGLCD_MOSI, DOGLCD_CS, and DOGLCD_A0."
+  #elif !defined(BTN_UP) || !defined(BTN_DOWN) || !defined(BTN_ENC)
+    #error "PANCAKEBOT_PANEL requires BTN_UP, BTN_DOWN, and BTN_ENC."
   #endif
 #endif
 
@@ -1687,6 +1723,20 @@ static_assert(NUM_SERVOS <= NUM_SERVO_PLUGS, "NUM_SERVOS (or some servo index) i
     #error "Z_MIN_PROBE_REPEATABILITY_TEST requires a real probe."
   #endif
 
+  /**
+   * G28 P Precise Homing
+   */
+  #if ENABLED(PRECISE_Z_HOMING)
+    #error "PRECISE_Z_HOMING requires a bed probe."
+  #endif
+
+  /**
+   * G35 Assisted Tramming
+   */
+  #if ENABLED(ASSISTED_TRAMMING)
+    #error "ASSISTED_TRAMMING requires a bed probe."
+  #endif
+
 #endif
 
 #if ENABLED(LCD_BED_TRAMMING)
@@ -1939,6 +1989,15 @@ static_assert(NUM_SERVOS <= NUM_SERVO_PLUGS, "NUM_SERVOS (or some servo index) i
  */
 #if HAS_DISABLE_MAIN_AXES && ANY(HOME_AFTER_DEACTIVATE, Z_SAFE_HOMING)
   #error "DISABLE_[XYZIJKUVW] is not compatible with HOME_AFTER_DEACTIVATE or Z_SAFE_HOMING."
+#endif
+
+/**
+ * DISABLE_[XYZ] powers off steppers between moves and assumes they hold position
+ */
+#if ENABLED(DISABLE_Z) && defined(Z_IDLE_HEIGHT)
+  #error "DISABLE_Z is not compatible with Z_IDLE_HEIGHT. (The Z axis must hold its position when unpowered.)"
+#elif defined(Z_CAN_FALL_DOWN) && ANY(DISABLE_X, DISABLE_Y, DISABLE_Z)
+  #error "DISABLE_[XYZ] is not compatible with DELTA or AXEL_TPARA. (The axes may fall when unpowered.)"
 #endif
 
 /**
@@ -2322,6 +2381,15 @@ static_assert(NUM_SERVOS <= NUM_SERVO_PLUGS, "NUM_SERVOS (or some servo index) i
   #error "TEMP_SENSOR_BOARD 1000 requires BOARD_PULLUP_RESISTOR_OHMS, BOARD_RESISTANCE_25C_OHMS and BOARD_BETA in Configuration_adv.h."
 #elif TEMP_SENSOR_REDUNDANT_IS_CUSTOM && !(defined(REDUNDANT_PULLUP_RESISTOR_OHMS) && defined(REDUNDANT_RESISTANCE_25C_OHMS) && defined(REDUNDANT_BETA))
   #error "TEMP_SENSOR_REDUNDANT 1000 requires REDUNDANT_PULLUP_RESISTOR_OHMS, REDUNDANT_RESISTANCE_25C_OHMS and REDUNDANT_BETA in Configuration_adv.h."
+#endif
+
+/**
+ * Settle bands must not be wider than the hysteresis that ends them
+ */
+#if HAS_TEMP_HOTEND && TEMP_SETTLE_BAND > TEMP_HYSTERESIS
+  #error "TEMP_SETTLE_BAND must not be greater than TEMP_HYSTERESIS."
+#elif HAS_HEATED_BED && TEMP_BED_SETTLE_BAND > TEMP_BED_HYSTERESIS
+  #error "TEMP_BED_SETTLE_BAND must not be greater than TEMP_BED_HYSTERESIS."
 #endif
 
 /**
@@ -2913,13 +2981,6 @@ static_assert(NUM_SERVOS <= NUM_SERVO_PLUGS, "NUM_SERVOS (or some servo index) i
 #endif
 
 /**
- * G35 Assisted Tramming
- */
-#if ENABLED(ASSISTED_TRAMMING) && !HAS_BED_PROBE
-  #error "ASSISTED_TRAMMING requires a bed probe."
-#endif
-
-/**
  * G38 Probe Target
  */
 #if ENABLED(G38_PROBE_TARGET)
@@ -3023,6 +3084,13 @@ static_assert(NUM_SERVOS <= NUM_SERVO_PLUGS, "NUM_SERVOS (or some servo index) i
 #endif
 
 /**
+ * EEPROM autosave needs a positive delay
+ */
+#if defined(EEPROM_AUTOSAVE_AFTER) && EEPROM_AUTOSAVE_AFTER <= 0
+  #error "EEPROM_AUTOSAVE_AFTER must be greater than 0 milliseconds."
+#endif
+
+/**
  * Make sure only one EEPROM type is enabled
  */
 #if ENABLED(EEPROM_SETTINGS)
@@ -3039,6 +3107,13 @@ static_assert(NUM_SERVOS <= NUM_SERVO_PLUGS, "NUM_SERVOS (or some servo index) i
 #endif
 
 /**
+ * Can't export without the settings print routine
+ */
+#if ALL(EXPORT_ACTIVE_SETTINGS, DISABLE_M503)
+  #error "EXPORT_ACTIVE_SETTINGS requires M503 to be enabled."
+#endif
+
+/**
  * Make sure features that need to write to the SD card can
  */
 #if ENABLED(SDCARD_READONLY)
@@ -3048,6 +3123,8 @@ static_assert(NUM_SERVOS <= NUM_SERVO_PLUGS, "NUM_SERVOS (or some servo index) i
     #error "Either disable SDCARD_READONLY or disable BINARY_FILE_TRANSFER."
   #elif ENABLED(SDCARD_EEPROM_EMULATION)
     #error "Either disable SDCARD_READONLY or disable SDCARD_EEPROM_EMULATION."
+  #elif ENABLED(EXPORT_ACTIVE_SETTINGS)
+    #error "Either disable SDCARD_READONLY or disable EXPORT_ACTIVE_SETTINGS."
   #endif
 #endif
 
@@ -3242,7 +3319,7 @@ static_assert(NUM_SERVOS <= NUM_SERVO_PLUGS, "NUM_SERVOS (or some servo index) i
     #error "LCD_BACKLIGHT_TIMEOUT_MINS requires LCD_BACKLIGHT_PIN, NEOPIXEL_BKGD_INDEX_FIRST, or an Ender-3 V2 DWIN LCD."
   #endif
 #elif HAS_DISPLAY_SLEEP
-  #if NONE(TOUCH_SCREEN, HAS_MARLINUI_U8GLIB) || ANY(IS_U8GLIB_LM6059_AF, IS_U8GLIB_ST7565_64128, REPRAPWORLD_GRAPHICAL_LCD, FYSETC_MINI_12864, CR10_STOCKDISPLAY, MINIPANEL)
+  #if NONE(TOUCH_SCREEN, HAS_MARLINUI_U8GLIB) || ANY(IS_U8GLIB_LM6059_AF, REPRAPWORLD_GRAPHICAL_LCD, FYSETC_MINI_12864, CR10_STOCKDISPLAY, MINIPANEL)
     #error "DISPLAY_SLEEP_MINUTES is not supported by your display."
     #undef HAS_DISPLAY_SLEEP
   #elif !WITHIN(DISPLAY_SLEEP_MINUTES, 0, 255)
@@ -4227,6 +4304,10 @@ static_assert(_PLUS_TEST(3), "DEFAULT_MAX_ACCELERATION values must be positive."
   #endif
 #endif
 
+#if ENABLED(CALIBRATION_GCODE) && !HAS_CALIBRATION_STATE && !HAS_Z_PROBE_STATE
+  #error "CALIBRATION_GCODE requires CALIBRATION_PIN or a Z probe."
+#endif
+
 #if ENABLED(GRADIENT_MIX) && MIXING_VIRTUAL_TOOLS < 2
   #error "GRADIENT_MIX requires 2 or more MIXING_VIRTUAL_TOOLS."
 #endif
@@ -4483,8 +4564,8 @@ static_assert(_PLUS_TEST(3), "DEFAULT_MAX_ACCELERATION values must be positive."
   #error "Enable only one of WIFISUPPORT or ESP3D_WIFISUPPORT."
 #elif ENABLED(ESP3D_WIFISUPPORT) && DISABLED(ARDUINO_ARCH_ESP32)
   #error "ESP3D_WIFISUPPORT requires an ESP32 motherboard."
-#elif ENABLED(ESP3D_WIFISUPPORT) && (!defined(SERIAL_PORT_2) || SERIAL_PORT_2 != -1)
-  #error "ESP3D_WIFISUPPORT requires SERIAL_PORT_2 -1, which carries G-code from ESP3D to Marlin."
+#elif ENABLED(ESP3D_WIFISUPPORT) && SERIAL_PORT != -3 && (!defined(SERIAL_PORT_2) || SERIAL_PORT_2 != -3) && (!defined(SERIAL_PORT_3) || SERIAL_PORT_3 != -3)
+  #error "ESP3D_WIFISUPPORT requires a serial port set to -3 (e.g., SERIAL_PORT_2 -3), which carries G-code from ESP3D to Marlin."
 #endif
 
 // Only the native ESP32 WiFi needs credentials at compile time. An add-on module

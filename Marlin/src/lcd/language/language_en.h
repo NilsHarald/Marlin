@@ -425,10 +425,15 @@ namespace LanguageNarrow_en {
   LSTR MSG_FILAMENT_LOAD                  = _UxGT("Load mm");
   LSTR MSG_ADVANCE_K                      = _UxGT("Advance K");
   LSTR MSG_ADVANCE_K_E                    = _UxGT("Advance K *");
+  LSTR MSG_EXPORT_SETTINGS                = _UxGT("Export Settings");
   LSTR MSG_INIT_EEPROM                    = _UxGT("Initialize EEPROM");
   LSTR MSG_MEDIA_UPDATE                   = MEDIA_TYPE_EN _UxGT(" Update");
   LSTR MSG_RESET_PRINTER                  = _UxGT("Reset Printer");
   LSTR MSG_START_PRINT                    = _UxGT("Start Print");
+  LSTR MSG_PREVIEW_TIME                   = _UxGT("Print time");
+  LSTR MSG_PREVIEW_LAYER                  = _UxGT("Layer");
+  LSTR MSG_PREVIEW_SIZE                   = _UxGT("Size");
+  LSTR MSG_PREVIEW_NO_THUMBNAIL           = _UxGT("No thumbnail");
   LSTR MSG_BUTTON_NEXT                    = _UxGT("Next");
   LSTR MSG_BUTTON_INIT                    = _UxGT("Init");
   LSTR MSG_BUTTON_STOP                    = _UxGT("Stop");
@@ -478,6 +483,7 @@ namespace LanguageNarrow_en {
   LSTR MSG_MANUAL_DEPLOY_TOUCHMI          = _UxGT("Deploy TouchMI");
   LSTR MSG_MANUAL_DEPLOY                  = _UxGT("Deploy Z-Probe");
   LSTR MSG_MANUAL_STOW                    = _UxGT("Stow Z-Probe");
+  LSTR MSG_TARE_PROBE                     = _UxGT("Tare Z-Probe");
   LSTR MSG_BABYSTEP_TOTAL                 = _UxGT("Total");
   LSTR MSG_COOLING                        = _UxGT("Cooling...");
   LSTR MSG_BED_COOLING                    = _UxGT("Bed Cooling...");
@@ -534,6 +540,9 @@ namespace LanguageNarrow_en {
   LSTR MSG_MMU2_LOADING_FILAMENT          = _UxGT("Filament %i Load...");
   LSTR MSG_MMU2_EJECTING_FILAMENT         = _UxGT("Filament %i Eject...");
   LSTR MSG_MMU2_UNLOADING_FILAMENT        = _UxGT("Filament %i Unload...");
+  LSTR MSG_MMU2_UNLOAD_THEN_LOAD          = _UxGT("Unload, then Load %i");
+  LSTR MSG_MMU2_LOAD_ERROR_TITLE          = _UxGT("LOAD DIDN'T COMPLETE");
+  LSTR MSG_MMU2_LOAD_ERROR_ABORT          = _UxGT("Abort");
   LSTR MSG_MMU2_ALL                       = _UxGT("All");
   LSTR MSG_MMU2_FILAMENT_N                = _UxGT("Filament ~");
   LSTR MSG_MMU2_RESET                     = _UxGT("Reset MMU");
@@ -884,6 +893,7 @@ namespace LanguageNarrow_en {
   LSTR MSG_NLE_C                          = _UxGT("-Constant");
   LSTR MSG_HOTEND_TEMP_GRAPH              = _UxGT("Hotend Temp Graph");
   LSTR MSG_BED_TEMP_GRAPH                 = _UxGT("Bed Temp Graph");
+  LSTR MSG_CHAMBER_TEMP_GRAPH             = _UxGT("Chamber Temp Graph");
   LSTR MSG_EEPROM_INITIALIZED             = _UxGT("EEPROM Initialized");
   LSTR MSG_ERR_EEPROM_CORRUPT             = _UxGT("Err: EEPROM Corrupt");
   LSTR MSG_HAS_PREVIEW                    = _UxGT("Has preview");
