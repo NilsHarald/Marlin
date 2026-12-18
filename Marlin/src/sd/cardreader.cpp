@@ -836,7 +836,7 @@ void CardReader::release() {
   nrItems = -1;
   SERIAL_ECHO_MSG(STR_SD_CARD_RELEASED);
 
-  TERN_(NO_SD_DETECT, ui.refresh());
+  ui.refresh(); // Update menus that show the media state (M22 / Release Media)
 }
 
 /**
@@ -1192,6 +1192,11 @@ void CardReader::write_command(char * const buf) {
     // Don't proceed if an EEPROM error needs a response
     #if ENABLED(EEPROM_SETTINGS) && NONE(EEPROM_AUTO_INIT, EEPROM_INIT_NOW)
       if (settings.eeprom_status() != ERR_EEPROM_NOERR) return false;
+    #endif
+
+    // Don't prompt before the touch screen is calibrated
+    #if ENABLED(TOUCH_SCREEN_CALIBRATION)
+      if (touch_calibration.need_calibration()) return false;
     #endif
 
     const bool found = selectNewestFile();    // Changes the current workDir if found

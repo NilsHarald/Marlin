@@ -623,7 +623,7 @@ void Motion::report_position_projected() {
 
     #define _APPLY_HYBRID_THRS(A) do{ \
       if (homing) { \
-        saved.A = stepper##A.get_pwm_thrs(); \
+        saved.A = stepper##A.stored.hybrid_thrs; \
         stepper##A.set_pwm_thrs(homing_hybrid_thrs.A); \
       } \
       else \
@@ -1949,6 +1949,11 @@ float Motion::get_move_distance(const xyze_pos_t &diff OPTARG(HAS_ROTATIONAL_AXE
     delayed_move_interval = 0;
     active_extruder_parked = park;
     if (park) raised_parked_position = position;  // Remember current raised toolhead position for use by unpark
+  }
+
+  // Update one axis of the remembered parked position, e.g., after it is homed
+  void Motion::idex_update_parked(const AxisEnum axis) {
+    if (active_extruder_parked) raised_parked_position[axis] = position[axis];
   }
 
   /**

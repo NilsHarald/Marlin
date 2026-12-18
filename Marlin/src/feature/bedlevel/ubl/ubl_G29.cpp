@@ -894,12 +894,10 @@ void unified_bed_leveling::adjust_mesh_to_mean(const bool cflag, const float off
       }
       SERIAL_FLUSH(); // Prevent host M105 buffer overrun.
 
-    } while (best.pos.x >= 0 && --count);
+    } while (best.pos.x >= 0 && !marlin.isStopped() && --count);
 
-    if (TERN0(DWIN_LCD_PROUI, hmiFlag.cancel_lev))
+    if (marlin.isStopped() || TERN0(DWIN_LCD_PROUI, hmiFlag.cancel_lev))
       goto EXIT_PROBE_MESH;
-
-    GRID_LOOP(x, y) if (z_values[x][y] == HUGE_VALF) z_values[x][y] = NAN; // Restore NAN for HUGE_VALF marks
 
     TERN_(EXTENSIBLE_UI, ExtUI::onMeshUpdate(best.pos, ExtUI::G29_FINISH));
 
@@ -920,6 +918,8 @@ void unified_bed_leveling::adjust_mesh_to_mean(const bool cflag, const float off
     #endif
 
     EXIT_PROBE_MESH:
+
+    GRID_LOOP(x, y) if (z_values[x][y] == HUGE_VALF) z_values[x][y] = NAN; // Restore NAN for HUGE_VALF marks
 
     restore_ubl_active_state();
   }
@@ -1214,8 +1214,10 @@ void set_message_with_feedback(FSTR_P const fstr) {
     LCD_MESSAGE(MSG_UBL_DONE_EDITING_MESH);
     SERIAL_ECHOLNPGM("Done Editing Mesh");
 
-    if (lcd_map_control)
-      ui.goto_screen(ubl_map_screen);
+    if (lcd_map_control) {
+      const xy_int8_t c = closest_indexes(pos);           // Return to the map on the same mesh point
+      ui.goto_screen(ubl_map_screen, (GRID_MAX_POINTS_X) * _MAX(c.y, 0) + _MAX(c.x, 0));
+    }
     else
       ui.return_to_status();
   }
